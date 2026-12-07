@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cat viewer</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #aab3c4; overflow: hidden; font: 600 14px sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    nav { position: fixed; top: 8px; left: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    a { padding: 4px 10px; background: #23143d; color: #fff8ea; border-radius: 999px; text-decoration: none; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <nav id="list"></nav>
+  <canvas id="view"></canvas>
+  <script type="module">
+    // Review tool: one cat, large, walking on the spot. ?cat=file.glb&angle=degrees&speed=0.3&still
+    import * as THREE from 'three';
+    import { loadCat, animateCat } from './game/characters.js';
+
+    const CATS = ['hero_orange', 'hooded_prototype', 'sales_white', 'marketing_black', 'admin_grey',
+      'boss_tuxedo', 'npc_siamese', 'npc_calico', 'npc_tabby', 'npc_sailor', 'npc_bowler', 'npc_straw',
+      'npc_visor', 'npc_party'];
+    const params = new URLSearchParams(location.search);
+    const file = params.get('cat') ?? 'hero_orange_anim.glb';
+    document.getElementById('list').replaceChildren(...CATS.map((name) => {
+      const link = document.createElement('a');
+      link.href = `?cat=${name}_anim.glb`;
+      link.textContent = name;
+      return link;
+    }));
+
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('view'), antialias: true });
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xaab3c4);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb59a78, 1.6));
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+    camera.position.set(0, 0.7, 3);
+    camera.lookAt(0, 0.5, 0);
+
+    // ?outfit=0-40:280,200-260:20 repaints hue ranges, to try a new hat or tie colour.
+    const rules = (params.get('outfit') ?? '').split(',').filter(Boolean).map((rule) => {
+      const [range, to] = rule.split(':');
+      return { from: range.split('-').map(Number), to: Number(to), minSaturation: Number(params.get('sat') ?? 0.45) };
+    });
+    const cat = await loadCat(file, 1.05, rules.length ? { id: location.search, rules } : null);
+    scene.add(cat.root);
+    cat.moving = !params.has('still');
+    if (cat.walk) cat.walk.timeScale = Number(params.get('speed') ?? 1);
+    const fixedAngle = params.get('angle');
+    window.__viewer = { cat };
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      renderer.setSize(innerWidth, innerHeight, false);
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      const time = clock.getElapsedTime();
+      cat.root.rotation.y = fixedAngle === null ? time * 0.6 : THREE.MathUtils.degToRad(Number(fixedAngle));
+      animateCat(cat, time);
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

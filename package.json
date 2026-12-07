@@ -1,0 +1,22 @@
+{
+  "name": "wizard-cat-cafe",
+  "version": "1.0.0",
+  "description": "A short browser 3D game about a cat office that automates itself.",
+  "main": "src/main.js",
+  "directories": {
+    "doc": "docs",
+    "lib": "lib",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "python bin/serve.py 8811"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "type": "module"
+}

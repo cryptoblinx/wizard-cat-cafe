@@ -1,0 +1,11 @@
+node_modules/
+var/
+.env
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account.json
+.DS_Store
+Thumbs.db
